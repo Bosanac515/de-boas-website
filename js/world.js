@@ -19,7 +19,8 @@ export let renderer;
 
 /* ---------- pixels ----------
    One fixed, small buffer. It never changes size while you look at it, so nothing can blink. */
-export const PX = { w: 4, h: 4, size: 3, on: true };
+export const PX = { w: 4, h: 4, size: 3, on: true, fine: 1 }; // fine: 0 chunky, 1 normal, 2 fine
+const ROWS = [330, 440, 680];
 let rtS, rtB1, rtB2, quad, qScene, qCam, mFinal, mBlur, mBright;
 const FS = `varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`;
 export function initRenderer(canvas) {
@@ -50,7 +51,7 @@ export function initRenderer(canvas) {
   return renderer;
 }
 export function sizePixels(cv, vw, vh) {
-  const dpr = Math.min(devicePixelRatio || 1, 3), tall = vh > vw; let css = PX.on ? Math.max(1.6, (tall ? vh / 400 : Math.min(vh / 330, vw / 520))) : Math.max(1, Math.min(vh / 720, vw / 1100)); const dev = Math.max(1, Math.round(css * dpr)); css = dev / dpr; PX.size = css;
+  const dpr = Math.min(devicePixelRatio || 1, 3), tall = vh > vw; let css = PX.on ? Math.max(PX.fine > 1 ? 1 : 1.6, (tall ? vh / (ROWS[PX.fine] * 1.2) : Math.min(vh / ROWS[PX.fine], vw / (ROWS[PX.fine] * 1.58)))) : Math.max(1, Math.min(vh / 720, vw / 1100)); const dev = Math.max(1, Math.round(css * dpr)); css = dev / dpr; PX.size = css;
   const w = Math.ceil(vw / css), h = Math.ceil(vh / css); cv.style.width = w * css + 'px'; cv.style.height = h * css + 'px'; if (w === PX.w && h === PX.h) return false; PX.w = w; PX.h = h; renderer.setSize(w, h, false); rtS.setSize(w, h); const a = Math.ceil(w / 2), b = Math.ceil(h / 2); rtB1.setSize(a, b); rtB2.setSize(a, b); mFinal.uniforms.p.value.set(1 / w, 1 / h); mBright.uniforms.p.value.set(.5 / w, .5 / h); return true;
 }
 const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qScene, qCam); };

@@ -2,12 +2,13 @@
 import { THREE, Q, U, T, scene, camera, initRenderer, renderer, sizePixels, draw, PX, sceneTarget, setTime, initSunShadow, pictures, sun, lens, LENS } from './world.js';
 import { LV, LIFT, S, FIN, FX, loadBuilding, tickBuilding, lampColours } from './build.js';
 import { SITE, near, far, life, buildGround, buildWater, buildGreen, buildContext, buildCars, tickSite, siteTime, m2s, onDrop } from './site.js';
-import { crowd, populate, tickPeople, doorNear, _f, summon, arriveGroup } from './people.js';
-import { begin, end, tickBits, geoOf } from './draw.js';
+import { crowd, populate, tickPeople, doorNear, _f, summon, arriveGroup, initNav, CLK } from './people.js';
+import { begin, end, tickBits } from './draw.js';
 import { FUN, buildFun, tickFun, firework } from './fun.js';
-import { G, CAM, IN, initPlay, tickPlay, drawFood, notice, goTo, dress, LOOK0, SPOT } from './play.js';
-import { FOOD, KEYS } from './food.js';
-import { sfx } from './audio.js';
+import { G, CAM, IN, tell, initPlay, tickPlay, drawFood, notice, goTo, stop } from './play.js';
+import { initJobs, tickJobs } from './jobs.js';
+import { initQuests, tickQuests } from './quests.js';
+import { sfx, beat, bps } from './audio.js';
 import { initUI, UI } from './ui.js';
 
 const $ = s => document.querySelector(s), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
@@ -46,7 +47,7 @@ export function sitAt(id) {
   const y = (s[4] === 2 ? app.meta.H2 : 0) + (s[5] === 'stool' ? 1.45 : 1.2); SEAT.p.set(s[1], y, s[2]); SEAT.yaw = s[3] + Math.PI; SEAT.y0 = SEAT.yaw; SEAT.pitch = -.16; app.mode = 'seat'; app.table = tb; crowd.target = id; crowd.keep = id; clearTable(id); app.snap = 1; UI.onMode();
 }
 function clearTable(id) { for (const p of crowd.all) if (p.seatAt && p.seatAt[0] === id && p.st !== 'walk') p.hidden = 1; }
-export function setMode(m) { app.mode = m; app.look = [0, 0]; if (m !== 'seat') { crowd.target = null; crowd.keep = null; for (const p of crowd.all) p.hidden = 0; } G.on = m === 'play'; if (!G.on) { U.uCut.value.w = 0; IN.keys = {}; } document.documentElement.classList.toggle('lock', m !== 'tour'); app.snap = 1; UI.onMode(); }
+export function setMode(m) { app.mode = m; app.look = [0, 0]; if (m !== 'seat') { crowd.target = null; crowd.keep = null; for (const p of crowd.all) p.hidden = 0; } const was = G.on; G.on = m === 'play'; if (!G.on) { if (was) stop(); U.uCut.value.w = 0; IN.keys = {}; crowd.me = null; } document.documentElement.classList.toggle('lock', m !== 'tour'); app.snap = 1; UI.onMode(); }
 /* ---------- frame ---------- */
 let last = 0, vh = 1, vw = 1, hourNow = 10.1, dirty = true; const lid = {};
 function size() { vw = innerWidth; vh = innerHeight; sizePixels($('#gl'), vw, vh); camera.aspect = vw / vh; if (app.ready) paint(); } // a resize is drawn at once, so the picture is never blank
@@ -65,24 +66,24 @@ function lids(dt) {
   const lv = G.on ? G.level : 0, want = { C1: lv === 1, L2: lv === 1, R1: lv === 1, R2: lv > 0 }; for (const k in want) { const o = lid[k] ||= { y: 0, v: 0 }, t = want[k] ? 1 : 0; o.y += (t - o.y) * Math.min(1, dt * (t ? 9 : 12)); if (Math.abs(t - o.y) < .01) o.y = t; if (app.mode !== 'play') o.y = 0; }
   crowd.level = G.on ? lv : 0;
 }
-let paused = false;
+let ema = .016, bad = 0;
 export function frame(now) {
   requestAnimationFrame(frame); if (!app.ready || app.shot || document.hidden || app.cover && !G.on) { last = now; return; }
-  const raw = (now - last) / 1000; last = now; step(Math.min(.05, raw));
+  const raw = Math.min(.1, (now - last) / 1000); last = now; ema += (raw - ema) * (Math.abs(raw - ema) > .012 ? .5 : .15); try { step(Math.min(.05, ema)); } catch (e) { if (bad++ < 5) console.error(e); } // steady steps: one late frame doesn't jerk the camera
 }
 const paint = () => { updateShadow(); renderer.info.reset(); draw(); };
 export function step(dt) {
-  U.uTime.value += dt; const t = U.uTime.value; let hourT = app.hour; const touring = app.mode === 'tour' || app.mode === 'film', play = app.mode === 'play';
+  U.uTime.value += dt; const t = U.uTime.value; { const b = beat(); if (b === null) { CLK.b += dt * bps(); CLK.o = undefined; } else { CLK.o ??= Math.ceil(CLK.b - b); const w = b + CLK.o; CLK.b = Math.abs(w - CLK.b) > 1 ? w : Math.max(CLK.b, w); } } let hourT = app.hour; const touring = app.mode === 'tour' || app.mode === 'film', play = app.mode === 'play';
   if (app.mode === 'film') { app.film += dt; app.s = Math.min(STOPS.length - 1, app.film / FILM); if (app.film > FILM * (STOPS.length - 1) + 4.5) { app.film = 0; UI.filmEnd(); } }
   begin();
   if (touring) { const [h] = tourAt(app.s); if (app.auto) hourT = h; if (app.section) { cP.set(...app.section.p); cT.set(...app.section.t); gF = app.section.f; app.liftT = 0; fade = 0; if (app.auto && app.section.h) hourT = app.section.h; } }
-  else if (play) { UI.pad(dt); tickPlay(dt, t); cP.copy(CAM.p); cT.copy(CAM.t); gF = CAM.fov; app.liftT = 0; fade = 0; if (app.auto) hourT = 11.3; } else if (app.mode === 'seat') { cP.copy(SEAT.p); cT.set(cP.x + Math.sin(SEAT.yaw) * Math.cos(SEAT.pitch), cP.y + Math.sin(SEAT.pitch), cP.z + Math.cos(SEAT.yaw) * Math.cos(SEAT.pitch)); gF = vw < vh ? 72 : 60; app.liftT = 0; fade = 0; }
+  else if (play) { UI.pad(dt); tickPlay(dt, t); tickJobs(dt, t); cP.copy(CAM.p); cT.copy(CAM.t); gF = vF = CAM.fov; app.liftT = 0; fade = 0; if (app.auto) hourT = 11.3; if (G.st === 'fly') scene.fog.far = 1200; } else if (app.mode === 'seat') { cP.copy(SEAT.p); cT.set(cP.x + Math.sin(SEAT.yaw) * Math.cos(SEAT.pitch), cP.y + Math.sin(SEAT.pitch), cP.z + Math.cos(SEAT.yaw) * Math.cos(SEAT.pitch)); gF = vw < vh ? 72 : 60; app.liftT = 0; fade = 0; }
   if (app.auto) app.hour = hourT; else hourT = app.hour; if (Math.abs(hourT - hourNow) > .001) { const d = hourT - hourNow; applyHour(Math.abs(d) < .012 ? hourT : hourNow + d * Math.min(1, dt * 4.5)); }
-  const k = app.snap || play && G.st !== 'eat' ? 1 : 1 - Math.exp(-dt * (app.section ? 2.6 : 7)); gP.lerp(cP, k); gT.lerp(cT, k); vF += (gF - vF) * (app.snap ? 1 : 1 - Math.exp(-dt * 7)); const por = vw / vh; camera.position.copy(gP); camera.up.set(0, 1, 0); if (app.section?.top && touring) camera.up.set(0, 0, -1); camera.lookAt(gT); if (touring && !app.section?.top) { camera.rotateY(-app.look[0] * .05); camera.rotateX(-app.look[1] * .03); }
-  camera.fov = por < 1 && touring ? 2 * Math.atan(Math.tan(vF * Math.PI / 360) * lerp(1, Math.min(1.75, 1.15 / por), .9)) * 180 / Math.PI : vF; const pan = UI.pan(por); if (pan[0] || pan[1]) camera.setViewOffset(vw, vh, -pan[0] * vw, -pan[1] * vh, vw, vh); else camera.clearViewOffset(); camera.near = clamp(camera.position.y * .02, .12, 3); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); camera.getWorldDirection(_f); scene.fog.near = camera.position.y > 40 ? 260 : 90; scene.fog.far = camera.position.y > 40 ? 1500 : 900;
-  app.lift += (app.liftT - app.lift) * (app.snap ? 1 : Math.min(1, dt * 7)); if (app.lift < .002) app.lift = 0; app.snap = 0; const L = app.lift; lids(dt); for (const [g, d, u] of [['C1', 5.2, 9], ['L2', 5.2, 9], ['R1', 5.6, 9], ['R2', 12.5, 9]]) { const o = lid[g]; LV[g].position.y = L * d + (o ? o.y * o.y * u : 0); LIFT[g].value = LV[g].position.y; LV[g].visible = !(o && o.y >= 1); } if (near.children.length) FX.lidded = lid.R1?.y > .5;
+  const k = app.snap || play ? 1 : 1 - Math.exp(-dt * (app.section ? 2.6 : 7)); gP.lerp(cP, k); gT.lerp(cT, k); vF += (gF - vF) * (app.snap ? 1 : 1 - Math.exp(-dt * 7)); const por = vw / vh; camera.position.copy(gP); camera.up.set(0, 1, 0); if (app.section?.top && touring) camera.up.set(0, 0, -1); camera.lookAt(gT); if (touring && !app.section?.top) { camera.rotateY(-app.look[0] * .05); camera.rotateX(-app.look[1] * .03); }
+  camera.fov = por < 1 && touring ? 2 * Math.atan(Math.tan(vF * Math.PI / 360) * lerp(1, Math.min(1.75, 1.15 / por), .9)) * 180 / Math.PI : vF; const pan = UI.pan(por); if (pan[0] || pan[1]) camera.setViewOffset(vw, vh, -pan[0] * vw, -pan[1] * vh, vw, vh); else camera.clearViewOffset(); camera.near = play && CAM.near || clamp(camera.position.y * .02, .12, play ? 1 : 3); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); camera.getWorldDirection(_f); scene.fog.near = camera.position.y > 40 ? 260 : 90; scene.fog.far = camera.position.y > 40 ? 1500 : 900;
+  app.lift += (app.liftT - app.lift) * (app.snap ? 1 : Math.min(1, dt * 7)); if (app.lift < .002) app.lift = 0; app.snap = 0; const L = app.lift; lids(dt); for (const [g, d, u] of [['C1', 5.2, 9], ['L2', 5.2, 9], ['R1', 5.6, 9], ['R2', 12.5, 9]]) { const o = lid[g]; LV[g].position.y = L * d + (o ? o.y * o.y * u : 0); LIFT[g].value = LV[g].position.y; LV[g].visible = !(o && o.y >= 1); } if (G.st === 'lift' && G.lift.ph === 2) for (const g in LV) LV[g].visible = false; else LV.L1.visible = true; if (near.children.length) FX.lidded = lid.R1?.y > .5;
   const pl = touring && app.section?.floor; if (pl) { LV.R2.visible = LV.R1.visible = false; LV.L2.visible = LV.C1.visible = pl !== 1; } crowd.xray = !!pl || L > .01 || play;
-  tickPeople(dt, t, camera, play ? notice : null); tickSite(dt, camera); tickFun(dt, t, camera, play ? G.p : null); if (play) drawFood(t, camera, G.level); tickBits(dt, camera); end(); tickBuilding(dt, doorNear.v || doorNear.me && play || touring && app.s > 1.2 && app.s < 2.05); cull();
+  tickPeople(dt, t, camera, play ? notice : null); tickSite(dt, camera); tickFun(dt, t, camera, play ? G.p : null); if (play) { drawFood(t, camera, G.level); tickQuests(dt, t, camera); } tickBits(dt, camera); end(); tickBuilding(dt, doorNear.v || doorNear.me && play || touring && app.s > 1.2 && app.s < 2.05); cull();
   paint(); $('#fade').style.opacity = fade.toFixed(3); UI.tick(dt);
 }
 /* ---------- boot: everything the first picture needs, then nothing changes under you ---------- */
@@ -91,12 +92,12 @@ export async function boot() {
   const cv = $('#gl'); try { initRenderer(cv); if (!renderer.capabilities.isWebGL2 || !window.DecompressionStream) throw 0; } catch { document.documentElement.classList.add('nogl'); $('#load b').textContent = 'This browser can’t show the 3D restaurant. The menu, drawings and details below still work.'; return; }
   const bar = p => { $('#load i').style.width = p + '%'; $('#load span').textContent = Math.round(p) + '%'; }; let got = 0;
   const meta = await loadBuilding(n => bar(Math.min(70, (got += n) / 488604 * 70))); app.meta = meta; mark('data');
-  initSunShadow(); buildGround(meta); buildWater(); buildContext(); buildGreen(meta); buildCars(); populate(meta); buildFun(meta); initPlay(meta); smalls(); mark('built');
+  initSunShadow(); buildGround(meta); buildWater(); buildContext(); buildGreen(meta); buildCars(); buildFun(meta); initNav(meta); populate(meta); initPlay(meta); initJobs(meta); initQuests(meta); smalls(); mark('built');
   vw = innerWidth; vh = innerHeight; sizePixels(cv, vw, vh); camera.aspect = vw / vh; addEventListener('resize', size); applyHour(10.1, true); app.snap = 1; tourAt(app.s); gP.copy(cP); gT.copy(cT); bar(80);
   renderer.setRenderTarget(sceneTarget()); const cmp = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.all([pictures(), Promise.race([cmp, new Promise(r => setTimeout(r, 6000))])]); mark('compiled'); bar(95); await tick();
-  onDrop.f = c => arriveGroup(1.2, [-7, 31]); FUN.onGoal = () => { sfx('goal'); UI.say('Gol!'); for (let i = 0; i < 4; i++) setTimeout(() => firework(FUN.ball.p.x + (Math.random() - .5) * 9, 7 + Math.random() * 4, FUN.ball.p.z + (Math.random() - .5) * 6), i * 260); crowd.party = Math.max(crowd.party, 3); };
+  onDrop.f = c => arriveGroup(1.2, [-7, 31]); FUN.onGoal = () => { tell('goal'); sfx('goal'); UI.say('Gol!'); for (let i = 0; i < 4; i++) setTimeout(() => firework(FUN.ball.p.x + (Math.random() - .5) * 9, 7 + Math.random() * 4, FUN.ball.p.z + (Math.random() - .5) * 6), i * 260); crowd.party = Math.max(crowd.party, 3); };
   crowd.onServe = m => UI.serve(m); app.ready = true; for (let i = 0; i < 3; i++) step(.016); await tick(); step(.016); bar(100); document.documentElement.classList.add('ready'); mark('ready'); last = performance.now(); requestAnimationFrame(frame); app.full = true; await tick(); UI.icons(renderer);
 }
-initUI(app, { setMode, sitAt, SEAT, crowd, summon, camera, THREE, G, CAM, IN, goTo, dress, LOOK0, SPOT, FOOD, KEYS, geoOf, applyHour, resize: () => { PX.w = 0; size(); } });
+initUI(app, { setMode, sitAt, SEAT, camera, applyHour, PX, resize: () => { PX.w = 0; size(); } });
 boot().catch(e => { console.error(e); $('#load b').textContent = 'The 3D restaurant didn’t load. Refresh to try again.'; });
 window.__db = { app, step, camera, scene, setMode, sitAt, crowd, applyHour, get r() { return renderer; }, T, Q, LV, SITE, FUN, G, CAM, IN, goTo, U, v, sim(n) { for (let i = 0; i < n * 20; i++) { U.uTime.value += .05; begin(); tickPeople(.05, U.uTime.value, camera); tickSite(.05, camera); } }, set(p, t, f) { app.section = { p, t, f }; app.snap = 1; } };

@@ -2,6 +2,7 @@
 import { THREE, Q } from './world.js';
 import { S, LV, LIFT, material } from './build.js';
 import { crowd, Person } from './people.js';
+import { CAST, PARTIES } from './cast.js';
 
 const range = n => Array.from({ length: n }, (_, i) => i), OWN = ['chair_wood', 'table4', 'table6', 'setting', 'board'];
 /* each entry: [asset, x, height, z, turn, scale] ; spots: [x, z, turn, kind] */
@@ -27,7 +28,7 @@ export function setLayout(k) {
   col0 ||= m.col[2].slice(); const us = m.tables.filter(t => /^U/.test(t.id)); m.col[2] = home ? col0 : [...col0.filter(r => !us.some(t => Math.abs((r[0] + r[1]) / 2 - t.x) < .25 && Math.abs((r[2] + r[3]) / 2 - t.z) < .25)), ...L.I.filter(i => /table/.test(i[0]) || k === 'talk').map(i => { const w = i[0] === 'table6' ? (Math.abs(i[4]) > 1 ? [1.2, .5] : [.5, 1.2]) : i[0] === 'table4' ? [.35, .35] : [.2, .2]; return [i[1] - w[0], i[1] + w[0], i[3] - w[1], i[3] + w[1]]; })];
   for (const t of us) if (!home) crowd.busy[t.id] = crowd.busy[t.id] || 'held'; else if (crowd.busy[t.id] === 'held') crowd.busy[t.id] = 0;
   // guests: those already upstairs take new places, a few more join them
-  const mine = crowd.all.filter(p => isU(p.seatAt) && p.anchor); for (const p of crowd.all) if (isU(p.seatAt) && !p.anchor) p.off = !home; if (!home && !extra.length) for (const i of range([4, 8, 14][Q.tier])) { const p = new Person(); p.anchor = 1; p.act = ['talk', 'eat', 'sip'][i % 3]; extra.push(p); }
-  const all = [...mine, ...extra]; extra.forEach(p => p.off = home); if (home) { for (const p of mine) { p.job = null; p.seat(p.home || p.seatAt); } return; }
+  const mine = crowd.all.filter(p => isU(p.seatAt) && p.anchor); for (const p of crowd.all) if (isU(p.seatAt) && !p.anchor) p.off = !home; if (!home && !extra.length) for (const P of PARTIES.filter(P => !P.here)) { if (extra.length >= [4, 8, 14][Q.tier]) break; for (const i of P.m) { const p = new Person(null, CAST[i]); p.anchor = 1; p.party = P; p.act = ['talk', 'eat', 'talk'][extra.length % 3]; extra.push(p); } P.ev = 1; }
+  for (const p of extra) { const P = p.party; if (home) { if (!p.off) { P.here = 0; p.who.here = null; } p.off = 1; } else { p.off = P.here && P.here !== 'ev' ? 1 : 0; if (!p.off) { P.here = 'ev'; p.who.here = p; } } } const all = [...mine, ...extra.filter(p => !p.off)]; for (const p of [...mine, ...extra]) { p.fixed = p.nofood = !home; if (!home) { p.away = 0; p.busy = null; p.dance = 0; p.face_ = null; p.pts = null; p.then = null; } } if (home) { for (const p of mine) { p.job = null; p.seat(p.home || p.seatAt); } return; }
   const n = all.length, step = L.P.length / n; all.forEach((p, i) => { p.home ||= p.seatAt; const s = L.P[Math.floor(i * step + (k === 'talk' ? (i * 7 % 3) * .4 : 0)) % L.P.length]; if (s[3] === 'stand') { p.job = 'mingle'; p.sit = 0; p.st = 'stand'; p.f = 2; p.at(s[0], m.H2, s[1], s[2] + Math.PI); } else { p.job = null; const keep = p.seatAt; p.seat(['', s[0], s[1], s[2], 2, 'chair']); p.seatAt = keep || p.seatAt; if (k === 'talk') p.act = 'listen'; else if (p.act === 'listen') p.act = 'talk'; } p.once = 0; });
 }

@@ -4,7 +4,7 @@ import { TX } from './pix.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.js';
 
 export const LV = {}, LIFT = {}, S = { inst: {}, geo: {}, meta: null };
-for (const k of ['L1', 'C1', 'L2', 'R1', 'R2']) { LV[k] = new THREE.Group(); LIFT[k] = { value: 0 }; scene.add(LV[k]); }
+for (const k of ['L1', 'C1', 'L2', 'R1', 'R2']) { LV[k] = new THREE.Group(); LV[k].userData.level = k; LIFT[k] = { value: 0 }; scene.add(LV[k]); }
 const G = h => new THREE.Color(h);
 export const FIN = { brick: G('#d8623f'), steel: G('#14b3b4'), wood: G('#c0692f'), seat: G('#e4303f'), glow: new THREE.Color(), sign: new THREE.Color(), neon: new THREE.Color() };
 const cache = {};

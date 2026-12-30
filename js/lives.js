@@ -2,6 +2,8 @@
 import { CAST, PARTIES } from './cast.js';
 const R = Math.random, pick = a => a[R() * a.length | 0], cap = s => s[0].toUpperCase() + s.slice(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const seeded = n => () => (n = Math.imul(n ^ n >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, ((n ^ n >>> 13) >>> 0) / 4294967296);
+/** how quickly people take to you */
+export const WARM = { k: 1 };
 export const LIFE = { news: [], t: 0, next: 14, onNews: null, onRival: null, met: 0 };
 /* ---------- who knows whom ---------- */
 const LINKS = { neighbor: ['We share a fence. The fence is fine.', 'lives next door'], ladder: ['Still has my ladder. Four years.', 'has my ladder'], school: ['We were at school together. We don’t discuss the talent show.', 'and I go back to school'], admires: ['I think the world of them. Don’t say so.', 'is somebody I look up to'], feud: ['We’re not speaking. There was a parking space.', 'and I aren’t speaking'], bowling: ['Took eleven dollars off me at bowling.', 'beat me at bowling'], saved: ['Pulled my car out of a ditch and wouldn’t take a thank-you.', 'once pulled my car out of a ditch'], cousin: ['We’re cousins. Third, maybe. There was a barbecue.', 'is my cousin, more or less'] };
@@ -22,6 +24,8 @@ export const DEEDS = {
   table: { d: -5, w: { silly: 3, k: 5 }, title: 'the Stepped-Over', g: ['You stood on our table. In shoes.', 'There was a footprint in the farofa.'], s: n => `You were on ${n}’s table. In shoes.` },
   ball: { d: -5, w: { k: 6, rival: 2 }, title: 'the Thumped', g: ['A ball hit me. I turned around, and there you were.', 'That was a good kick. It was a bad target.'], s: n => `You bounced a ball off ${n}. Clean shot.` },
   spill: { d: -8, w: { warm: -3 }, title: 'the Soaked', g: ['I’m still damp. You should know that.'], s: n => `${n} is wearing the drinks you were carrying.` },
+  car: { d: -5, w: { k: 5, brave: 5, silly: 3 }, title: 'the Swerved-At', g: ['You drive the way you’d fall down stairs.', 'I jumped. I haven’t jumped since school.'], s: n => `${n} had to jump out of the way of your car.` }, queue: { d: 4, g: ['You waited your turn. I noticed.'] }, golfball: { d: -3, w: { k: 4, silly: 3 }, title: 'the Bonked', g: ['A golf ball. In my ear.'], s: n => `You bounced a golf ball off ${n}.` },
+  gift: { d: 16, g: ['Your flowers are in a glass on my table. The big glass.'], s: n => `You brought ${n} flowers. ${n} has told everyone twice.` },
   chair: { d: -3, w: { warm: 0 }, title: 'the Unseated', g: ['I got up for one minute and you took my chair.'], s: n => `You sat in ${n}’s chair.` },
   dance: { d: 6, w: { grump: -1, shy: 3 }, g: ['We danced! I’ve been smiling at the salt.', 'Good footwork earlier. Yours, I mean. Mine was a cry for help.'], s: n => `You got ${n} to dance. I didn’t think that was possible.` },
   wave: { d: 2, g: ['You waved at me before. I liked that.'] }, bow: { d: 4, w: { grump: 6 }, g: ['You bowed to me. Nobody’s done that since the swimming certificate.'] }, clap: { d: 3, g: ['You clapped for me. I hadn’t done anything. Even better.'] }, heart: { d: 6, w: { shy: 3, grump: 2 }, g: ['You made a heart at me. I’ve been thinking about it.'] }, laugh: { d: 1, w: { shy: -3, silly: 5 }, g: ['You laughed. At me or near me?'] }, flex: { d: 0, w: { rival: -3, k: 4 }, g: ['Nice arms. Mine are for reading.'] }, point: { d: -1, g: ['You pointed at me. I checked behind me.'] }, cry: { d: 3, g: ['You were crying before. Did you get some soup in the end?'] }, robot: { d: 2, w: { grump: -2 }, g: ['Was that a robot? It was a very good robot.'] }, flip: { d: 3, w: { rival: -1, brave: 5 }, g: ['You did a backflip. In a restaurant. I put my fork down.'] },
@@ -29,7 +33,7 @@ export const DEEDS = {
 export const feel = (c, k) => { const D = DEEDS[k]; return c.age === 'k' && D.w?.k !== undefined ? D.w.k : D.w?.[c.tr] ?? D.d; };
 /** something happened to c. seen: people close enough to have noticed */
 export function deed(c, k, seen = []) {
-  if (!c) return 0; const D = DEEDS[k], n = c.mem[k] || 0, d = feel(c, k) * (n > 3 ? .35 : 1); c.mem[k] = n + 1; c.fresh = k; c.op = clamp(c.op + d, -100, 100); dirty = 1; if (d < -2) { c.mood = 'cross'; c.moodT = 26; } else if (d > 2) { c.mood = 'happy'; c.moodT = 30; }
+  if (!c) return 0; const D = DEEDS[k], n = c.mem[k] || 0, d0 = feel(c, k) * (n > 3 ? .35 : 1), d = d0 > 0 ? d0 * WARM.k : d0; c.mem[k] = n + 1; c.fresh = k; c.op = clamp(c.op + d, -100, 100); dirty = 1; if (d < -2) { c.mood = 'cross'; c.moodT = 26; } else if (d > 2) { c.mood = 'happy'; c.moodT = 30; }
   if (D.s && Math.abs(d) > 2) for (const o of seen) if (o !== c) { o.saw = [{ k, who: c.id }, ...o.saw].slice(0, 3); const near = o.party === c.party && c.party >= 0 || c.links.some(l => l.to === o.id && l.k !== 'feud'); o.op = clamp(o.op + (near ? d * .4 : 0), -100, 100); }
   if (!c.rival && !c.staff && c.age !== 'k' && c.op <= -20) { c.rival = 1; c.title = D.title || c.title || 'the Unimpressed'; news(`${full(c)} is looking for you.`, [c.id]); LIFE.onRival?.(c); } return d;
 }

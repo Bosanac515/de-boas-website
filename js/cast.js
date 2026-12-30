@@ -126,4 +126,82 @@ Edson|waiter|Tray up, elbow in, eyes on the kids. The kids are the weather.|A di
 const rows = t => t.trim().split('\n'); export const CAST = [], PARTIES = []; let cur = null;
 for (const l of rows(P)) { const m = l.match(/^(\w+): (.+)$/); if (m && !l.includes('|')) { PARTIES.push(cur = { kind: m[1], n: m[2], m: [] }); continue; } const [n, age, job, story, want, fact, dish, tr] = l.split('|'); const c = { id: CAST.length, n, age, job: job || (age === 'k' ? 'kid' : ''), story, want, fact, dish, tr, party: PARTIES.length - 1 }; CAST.push(c); cur.m.push(c.id); }
 export const CREW = {}; for (const l of rows(STAFF_)) { const [n, job, story, want, fact, tr] = l.split('|'); const c = { id: CAST.length, n, age: 'a', job, story, want, fact, dish: 'whatever’s left', tr, staff: 1, party: -1 }; CAST.push(c); (CREW[job] ||= []).push(c.id); }
+/* ---------- and everyone who lives round about ---------- */
+const TOWN_ = `
+Gilda|o|Ferris wheel operator|Nineteen years I’ve run this wheel. I’ve never been on it. Somebody has to hold the lever.|One turn. Just one. With somebody else on the lever.|knows everybody by the tops of their heads|sausage|wise|wheel0
+Marguerite|a|fruit seller|I buy whatever people bring me. Eggs, fish, corn. Last week a man brought me a door.|A peach that tastes like the one in 1998.|can tell your mood from how you squeeze a melon|farofa|gossip|stall0
+Amadou|a|juice maker|I don’t tell people what’s in it. They drink it, and then they fly, or they glow. I take notes.|A flavor nobody can name.|once made a juice that hummed|açaí|silly|stall1
+Pilar|a|beekeeper and florist|The bees do the work. I just carry the flowers and take the credit.|For everyone to give somebody a flower today.|talks to the bees in the third person|grilled pineapple|warm|stall2
+Yusuf|a|hatter|A person without a hat is a sentence without a full stop.|To meet the head this green one was made for.|has a hat for every day and two for Thursdays|lamb chops|drama|stall3
+Wilhelmina|o|farmer|The barn’s older than me and it complains less. The hens are younger and complain more.|One morning when the rooster sleeps in.|won an argument with a tractor|ribs|grump|barn
+Bram|k||I’m in charge of the chickens. They don’t know that yet.|For the brown one to like me.|has named all the hens Susan|pão de queijo|silly|barnk
+Duncan|o|golf pro|Low and slow, that’s all putting is. Also life. Mostly putting.|A hole in one that somebody else sees.|has lost eleven balls to the same cow|picanha|warm|pro0
+Catarina|a|golf ball diver|I go in after the balls. You’d think that’s sad. I’ve got nine thousand golf balls.|To find the red one again.|can hold her breath for a whole song|garlic beef|brave|pro1
+Tito|a|loop designer|I built the loop. They told me a golf course doesn’t need a loop. Look at their course. Now look at mine.|A second loop.|draws loops on every napkin|chicken|drama|pro2
+Kai|a|lifeguard|Nobody’s ever needed saving. I like to think that’s me.|To blow the whistle for a good reason.|has rescued four hats and a duck|fraldinha|brave|guard
+Fernanda|a|night nurse|I sleep in the sun because I work in the dark. Wake me if I turn pink.|Eight hours in a row.|can nap standing up|coconut custard|dreamy|towel0
+Morten|a|ferry captain|I drive a boat all week. On my day off I look at a lake.|A lake with a bit more lake in it.|salutes other people’s canoes|black beans|shy|towel1
+Poppy|k||This is a castle and that’s the moat and THAT is where the king keeps his other shoe.|A bigger bucket.|has buried four shoes on this beach|pudim|drama|sand
+Oona|a|camp leader|I’ve packed for rain, snow, bears and a surprise wedding.|For someone to need the whistle, the rope AND the spare cheese.|owns a tent with a porch|alcatra|brave|camp0
+Hal|o|retired train driver|I like a fire. It goes nowhere and it’s never late.|A marshmallow done evenly.|times everything, including sunsets|sausage|wise|camp1
+Benji|k||I toasted eleven marshmallows. I ate thirteen. Nobody can explain it.|Marshmallow fourteen.|has a marshmallow in his pocket for later|brigadeiro|silly|camp2
+Sunniva|a|songwriter|I came out here to write a sad song. It keeps coming out about soup.|A word that rhymes with ladle.|has written nine songs about soup|heart of palm salad|dreamy|camp3
+Leocádia|o|tai chi teacher|Breathe in. Now, everything you were worried about is still there. But look how nicely you’re standing.|To hold ‘white crane’ for a full minute without a goose joining in.|has never once hurried|açaí|wise|chi0
+Barnaby|o|student of tai chi|I’m eighty-one and I can touch my toes. They’re in the same place. I checked.|To get back up again without a noise.|makes a noise when he gets back up|pudim|warm|chi1
+Cosima|a|tax inspector|I look at other people’s receipts all day. Then I come here and pretend to be a heron.|To be, briefly, a heron.|once refunded herself|farofa|shy|chi2
+Rolf|a|demolition expert|All week I knock down buildings. On Sundays I wave my arms slowly at a lake.|Something that knocks itself down.|apologizes to walls first|picanha|warm|chi3
+Nadine|a|stunt driver|Everything I do is fast. My doctor says try slow. I hate it. I’m very good at it.|To see that car of yours do a proper jump.|parks sideways on purpose|ribs|rival|chi4
+Captain Ruth|o|balloon pilot|Up is easy. Anyone can go up. It’s the coming down that shows who you are.|A wind that asks before it changes.|has landed in three weddings and one funeral|lamb chops|brave|balloon
+Thaddeus|o|boat keeper|Bring it back dry. That’s a joke. It’s a boat.|All six canoes home at the same time.|knots everything, including spaghetti|garlic beef|grump|boats
+Walt|o|angler|There’s a fish in here the size of a door. I’ve told it things.|To meet him. Just to talk.|has described that fish differently every year|black beans|dreamy|fish0
+Mei|a|marine biologist|This is a pond. I study oceans. I needed something I could finish.|To count every fish in here. I’m at forty.|gives the fish numbers instead of names|heart of palm salad|wise|fish1
+Zinnia|a|marathon runner|Can’t stop. If I stop I’ll have to think about why I started.|Mile twenty-seven.|ran here from Des Moines for bread|chicken|brave|jog0
+Jonas|a|walking tour guide|On your left, a lake. On your right, not a lake. That’s the tour.|A group that asks a question.|walks backward without looking|fraldinha|silly|jog1
+Agnes|o|dog walker|I don’t own a dog. People just give me theirs and look relieved.|To walk six at once and end up with six.|smells of biscuits, on purpose|coconut custard|warm|jog2
+Percival|o|retired judge|I sentence myself to eighteen holes, to be served consecutively.|To be found not guilty of that last putt.|bangs his putter like a gavel|ribs|drama|golf0
+Imogen|a|geometry teacher|It’s all angles. I can prove I should have made that.|A perfect bank shot, with a witness.|draws the shot on the grass first|alcatra|wise|golf0
+Esteban|a|goalkeeper|I can’t help it. When the ball rolls at me, I dive.|To let one in on purpose.|has saved forty putts, all of them his own|picanha|silly|golf2
+Bettina|a|goalkeeper’s sister|He dives in front of it. Every time. It’s GOLF, Esteban.|One finished hole.|keeps score in a separate, truthful notebook|garlic beef|grump|golf2
+Clarence|o|clockmaker|You wait for the gap. The whole world is waiting for the gap.|To go through on the exact second.|is never early and never late, and it’s annoying|pudim|wise|golf5
+Dottie|o|tap dancer|I putt to a beat. One, two, tap, tap, regret.|A green made of wood, so I can hear it.|tapped through a whole eclipse|brigadeiro|drama|golf5
+Lars|a|bridge engineer|I came to look at the drawbridge. Then somebody handed me a stick.|To know who signed off on that hinge.|salutes good bolts|black beans|shy|golfl0
+Noor|a|pearl diver’s accountant|He goes down, he comes up, I write a number. I’m here for the air.|A round with nothing in the water.|has dropped two phones in this lake|açaí|gossip|golfl0
+Winnie|k||The ball goes in the swirly and it ALWAYS works and nobody else has noticed.|To be left alone with the swirly.|has beaten every adult on that hole|pão de queijo|rival|golfl4
+Gregor|a|Winnie’s father|She’s eight. I’ve got a degree in physics. She’s beaten me nine times.|One. Just one.|let her win once, and never needed to again|farofa|warm|golfl4
+Mabel|o|pinball champion|State champion, 1974. This is just pinball lying down.|A flipper. Just one flipper.|tilts vending machines out of habit|sausage|rival|golff1
+Vic|a|pinball repairman|I fixed her machine in ’74. I’ve been fixing things near her ever since.|For her to notice he’s been fixing nothing for years.|carries a spring in case it comes up|chicken|shy|golff1
+Rafaela|a|volcanologist|I drove four hundred miles because the sign said volcano.|For it to go off a little bit.|warms her hands on photographs of lava|grilled pineapple|brave|golff5
+Omar|a|volcanologist’s driver|I drove four hundred miles because she said volcano.|A nice flat hole.|has refueled next to six volcanoes|lamb chops|grump|golff5
+Coral|k||I’ve been on the wheel eleven times and I still can’t see my house. I live THERE.|To find her house.|waves at every roof just in case|açaí|silly|east
+Tobias|k||I’m not scared of the wheel. I’m just letting other people go first. All day.|To go on it, but slowly, and lower.|has let thirty people go first|brigadeiro|shy|east
+Magda|a|crane operator|I sit up high for a living. I came down for a sandwich. Now I’m in a line to go up.|A sandwich, up high.|can lift a piano without waking anyone|alcatra|warm|east
+Ferris|a|not that Ferris|Yes. No. Yes, I’ve heard that one. No relation.|To ride it once without being asked.|has considered changing his name to Slide|garlic beef|grump|east
+Lupe|a|kite maker|If it doesn’t fly, you made a tablecloth. Tablecloths are fine too.|One steady wind from the west.|has eleven kites in one tree|heart of palm salad|dreamy|east
+Ignacio|o|Lupe’s grandfather|I hold the string. She thinks she’s flying it. That’s the job.|A long afternoon.|has never let go of a string|black beans|wise|east
+Sable|a|wedding photographer|Nobody look at me. Be natural. No, less natural than that.|One photo where everyone’s eyes are open.|photographs the cake’s good side|fraldinha|gossip|east
+Humphrey|o|melon enthusiast|You knock, and you listen. That one’s ready. That one’s lying.|The truthful melon.|was once banned from a melon fair|coconut custard|drama|east
+Pia|k||If you swing high enough you go all the way over and come back as a different person.|To go all the way over.|has come back as herself every time|pudim|brave|east
+Quincy|k||My shoe is on the slide. Don’t go down the slide. My shoe was there first.|His shoe.|owns only left shoes now|pão de queijo|drama|east
+Etta|a|bus driver|All day people ask me where I’m going. Today I’m in a line and I don’t know. It’s lovely.|To miss her own stop.|honks when she’s happy|ribs|warm|east
+Rune|a|sculptor|I carve butter. It’s urgent work.|A cold day and a big pat.|carved a butter horse that lasted an hour|brigadeiro|dreamy|east
+Mr. Abernathy|o|lighthouse keeper|It’s a lighthouse, in Iowa, on a pond. I answered the ad because I thought it was a joke. It’s the best job I’ve ever had.|A ship. A small one. Any ship.|lights the lamp every night for eleven ducks|lamb chops|wise|light
+Delphine|a|saucer watcher|It landed on a Tuesday. It hasn’t done anything. I’ve brought a chair and a sandwich.|For it to say something back.|knocks twice every hour, on the hour|chicken|wise|saucer
+Gwendolyn|a|elevator inspector|I’ve signed off on forty wheels and I still close my eyes at the top.|One ride with her eyes open.|can hear a loose bolt from the parking lot|garlic beef|shy|east
+Bartholomew|o|retired bus conductor|Hold tight please. Sorry. Habit. Forty-one years.|For somebody to ring the bell twice.|calls out the stops on the Ferris wheel|ribs|wise|east
+Juniper|k||I had a balloon. Now the sky has a balloon.|The balloon. That one. Up there.|has lost nine balloons and forgiven them all|coconut custard|dreamy|east
+Leopold|a|locksmith|I locked my keys in the van. Don’t tell anyone what I do for a living.|To get into his van.|carries a spare for everybody but himself|picanha|drama|east
+Farah|a|weather presenter|I said sun. Look at that. Sun. You’re welcome.|To be right two days in a row.|points at things with her whole arm|açaí|warm|east
+Otto|k||I’m seven and three quarters and I’ve been on EVERYTHING. Twice. Except the one I’m scared of.|Nobody finding out which one.|keeps a list, with stars|sausage|brave|east
+Beatriz|a|puppet maker|This one’s Gerald. He doesn’t like lines. He says you’re in front of him.|A kinder Gerald.|loses arguments with a sock|fraldinha|silly|east
+Cornelius|o|stamp collector|I once waited six hours for a stamp. This line’s nothing. This line’s a holiday.|The blue one with the mistake on it.|licks nothing, ever, professionally|lamb chops|wise|east
+Roxana|a|roller derby captain|I don’t queue. I block.|A wheel that goes faster.|is banned from the gentle carousel in two states|alcatra|brave|east
+Paolo|a|ice sculptor|I came to sell a swan. It was a swan this morning.|Shade.|can carve a swan in the time it takes to melt|grilled pineapple|drama|east
+Nell|k||If you hold your breath the whole way round you get a wish. I got four. They were all more breath.|To hold it for two turns.|can whistle through either gap|brigadeiro|silly|east
+Winifred|o|crossword setter|Nine letters, goes round and round, gets you nowhere.|A word that fits.|answers questions with how many letters|heart of palm salad|gossip|east
+Benedikt|a|cheese inspector|You learn to listen to a cheese. Then you learn to be quiet about it.|One perfect wheel. Not that wheel.|has a certificate he shows to strangers|coalho cheese|grump|east
+Zadie|a|skydiving instructor|It’s a lovely balloon. Everybody keeps staying in it.|For someone to jump first.|considers doors optional|chicken|brave|east
+Fitz|k||I counted. The big wheel has ten seats and I’ve been sick in none of them.|To keep it that way.|has a lucky bucket, just in case|pão de queijo|shy|east
+Ingeborg|a|bell ringer|You feel it in your knees first. Then the pigeons leave.|A bell for the lighthouse.|hums one note all day and it’s a good one|black beans|dreamy|east
+`;
+export const SPOTS = {}; for (const l of rows(TOWN_)) { const [n, age, job, story, want, fact, dish, tr, spot] = l.split('|'); const c = { id: CAST.length, n, age, job: job || 'kid', story, want, fact, dish, tr, town: 1, party: -1 }; CAST.push(c); (SPOTS[spot] ||= []).push(c); }
 export const byName = n => CAST.find(c => c.n === n);

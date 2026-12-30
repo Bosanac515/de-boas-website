@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>De Boas Brazilian Steakhouse</title>
-<meta name="claude:search" content="Playable website for De Boas, a two-floor Brazilian steakhouse designed for a lakeside site in Waukee, Iowa. A bright pixel-art 3D world: run, jump and swim around the restaurant as your own character, eat twelve Brazilian dishes that each give you a power, talk to ninety people who remember you, work any job in the building, cook, fly over the area as a toucan, ride capybaras and dance. You can also scroll a tour, pick a table, try event layouts, swap finishes and read the concept menu and Revit drawings.">
+<meta name="claude:search" content="Playable website for De Boas, a two-floor Brazilian steakhouse designed for a lakeside site in Waukee, Iowa. A bright pixel-art 3D world: level up, earn coins, and win the restaurant five stars. Eat twelve Brazilian dishes that each give you a power, talk to 149 people who remember you, work all eight jobs, play eighteen holes of mini golf, ride the Ferris wheel, fish, race, find animals and hidden treasure, and unlock a jetpack and a sports car. You can also look round the building on its own, scroll a tour, pick a table, try event layouts, swap finishes and read the concept menu and Revit drawings.">
 <meta name="description" content="Play your way through De Boas, a two-floor Brazilian steakhouse on the lake in Waukee, Iowa.">
 <link rel="icon" href="assets/icon.png">
 <link rel="preload" href="assets/fonts/jersey15.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,6 +37,17 @@
 <link rel="modulepreload" href="js/quests.js">
 <link rel="modulepreload" href="js/talk.js">
 <link rel="modulepreload" href="js/hud.js">
+<link rel="modulepreload" href="js/level.js">
+<link rel="modulepreload" href="js/gear.js">
+<link rel="modulepreload" href="js/golf.js">
+<link rel="modulepreload" href="js/golfcore.js">
+<link rel="modulepreload" href="js/park.js">
+<link rel="modulepreload" href="js/explore.js">
+<link rel="modulepreload" href="js/beasts.js">
+<link rel="modulepreload" href="js/tutor.js">
+<link rel="modulepreload" href="js/panels.js">
+<link rel="modulepreload" href="js/show.js">
+<link rel="modulepreload" href="js/festa.js">
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/meshopt_decoder.js">
 <link rel="modulepreload" href="vendor/addons/utils/BufferGeometryUtils.js">
@@ -46,9 +57,10 @@
 <body>
 <div id="stage"><canvas id="gl" aria-label="Live 3D model of the De Boas restaurant and its site"></canvas><div class="shade"></div><div id="labels" aria-hidden="true"></div><div id="pins"></div><div id="fade"></div></div>
 
+<div id="wipe" aria-hidden="true"></div>
 <header>
   <a class="brand" href="#top"><img src="assets/logo.webp" alt="" width="44" height="44">De Boas</a>
-  <nav><a href="#tables">Tables</a><a href="#events">Events</a><a href="#menu">Menu</a><a href="#finishes">Finishes</a><a href="#drawings">Drawings</a><a href="#site">Site</a><a href="#team">Team</a></nav>
+  <nav><button data-show>Building</button><a href="#tables">Tables</a><a href="#events">Events</a><a href="#menu">Menu</a><a href="#finishes">Finishes</a><a href="#drawings">Drawings</a><a href="#site">Site</a><a href="#team">Team</a></nav>
   <button class="btn walkbtn" data-walk="door">Play</button>
 </header>
 
@@ -63,7 +75,7 @@
 <div id="load" role="status"><b>Setting the tables</b><div><i></i></div><span>0%</span></div>
 
 <main id="top">
-  <section class="ch" id="c0"><div class="t"><div><h1>De Boas</h1><p class="lead">A two-floor Brazilian steakhouse on the lake at Waukee Towne Center, Iowa. Built from the real floor plan, plus a few things no architect would sign off. Walk in, eat everything, meet everyone, get a job.</p><p class="acts"><button class="btn big" data-walk="door">Play</button><button class="btn ghost" data-play>Watch the tour</button></p></div></div></section>
+  <section class="ch" id="c0"><div class="t"><div><h1>De Boas</h1><p class="lead">A two-floor Brazilian steakhouse on the lake at Waukee Towne Center, Iowa. Built from the real floor plan, plus a few things no architect would sign off. Walk in, eat everything, meet everyone, work your way up, and win it five stars.</p><p class="acts"><button class="btn big" data-walk="door">Play</button><button class="btn ghost" data-show>See the building</button><button class="btn ghost" data-play>Watch the tour</button></p></div></div></section>
   <section class="ch" id="c1"><div class="t"><div><h2>Forty feet to the door</h2><p>Five accessible bays sit closest to the entrance and the route stays step-free from the car to the table. Brass lettering, a walnut portal and two bowls of fire tell you where to go.</p></div></div></section>
   <section class="ch" id="c2"><div class="t"><div><h2>Water first</h2><p>A wall of running water screens the dining room from the door. The badge says fire and water, so you meet the water on the way in and the fire at your table.</p></div></div></section>
   <section class="ch" id="c3"><div class="t"><div><h2>The main room</h2><p>Window booths, four long tables for six and three banquettes: 56 seats, each one where the Revit plan puts it. Walnut underfoot, split firewood on the brick, crimson leather all round.</p></div></div></section>
@@ -155,9 +167,11 @@
 </main>
 
 <div class="hud play" role="region" aria-label="Game">
-  <div class="tl"><button class="chip" id="menub"><kbd>M</kbd>Menu</button><div id="track" aria-live="polite"></div></div>
+  <div class="tl"><div class="tlr"><button class="chip" id="menub"><kbd>M</kbd>Menu</button><button id="mechip" aria-label="Your level and coins"><b id="mlv">1</b><span><i id="mxp"></i></span><em id="mco">0</em></button></div><div id="plus" aria-hidden="true"></div><div id="tut" hidden role="status"><i></i><b></b><span></span><button class="lk" id="tskip">Skip the tutorial</button></div><div id="track"></div></div>
+  <div id="ban" role="status"><b></b><span></span></div>
   <button class="chip x" data-exit>Leave the game</button>
-  <div class="tc"><div id="power" hidden><b></b><span></span><div><i></i></div></div><div id="timer" hidden><b></b><span></span></div><div id="wob" hidden><i></i></div></div>
+  <div class="tc"><div id="power" hidden><b></b><span></span><div><i></i></div></div><div id="timer" hidden><b></b><span></span></div><div id="wob" hidden><i></i></div><div id="golf" hidden><b></b><span></span></div></div>
+  <div id="gpow" hidden aria-hidden="true"><div><i></i></div><div class="sp"><u></u></div></div><div id="fuel" hidden aria-hidden="true"><i></i></div><div id="speed" hidden aria-hidden="true"><b>0</b><span>mph</span><div><i></i></div></div><div id="hot"></div>
   <div id="marks" aria-hidden="true"></div><i id="cross" hidden></i>
   <p id="toast" role="status"></p><div id="news" aria-live="off"></div>
   <div id="prompt"><p id="p1"><kbd>E</kbd><span></span></p><p id="p2"><kbd>R</kbd><span></span></p></div>
@@ -168,9 +182,15 @@
   <p class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> jump, twice to spin</span><span><kbd>Shift</kbd> run</span><span><kbd>E</kbd> talk, sit, eat, work</span><span class="lk0">Mouse to look around</span></p>
   <p class="hint"><span><kbd>Q</kbd>Emotes</span><span><kbd>T</kbd>Toucan</span><span><kbd>V</kbd>First person</span><span><kbd>N</kbd>Radio</span></p>
   <p class="hint fl"><span><kbd>W</kbd>Faster</span><span><kbd>Shift</kbd>Fastest</span><span><kbd>Space</kbd>Climb</span><span><kbd>T</kbd>Back to yourself</span></p>
+  <p class="hint cx" id="cx" hidden></p>
   <p class="click">Click the game to look around</p>
   <div id="stick" aria-hidden="true"><i></i></div><div class="pads"><button data-press="act"><b>Act</b></button><button data-press="jump"><b>Jump</b></button><button data-press="alt" hidden><b></b></button></div><div class="quick"><button class="chip" data-press="emote">Emote</button><button class="chip" data-press="view">View</button><button class="chip" data-press="fly">Fly</button></div>
   <aside id="panel" hidden aria-label="Menu"><div id="ptabs" role="group" aria-label="Menu pages"></div><div class="ph"><button class="chip" id="pclose">Back to the game</button><button class="chip" id="pleave">Leave</button></div><div id="pbody"></div></aside>
+</div>
+
+<div class="hud show" role="region" aria-label="The building">
+  <aside><h2 id="shn"></h2><p id="shp"></p><div class="shx"><button class="btn" data-walk="door">Walk in</button><a class="btn ghost" href="#drawings">Drawings</a></div><div class="shx"><button class="chip" id="shc" aria-pressed="true">People</button><button class="chip" id="shb" aria-pressed="false">Only what was drawn</button></div><div id="shf"></div></aside>
+  <button class="chip x" id="shx">Done</button><div id="shv" role="group" aria-label="Views"></div>
 </div>
 
 <div class="hud film" role="region" aria-label="Flythrough"><p id="cap" aria-live="polite"></p><button class="x" id="stop">Stop</button><div class="track"><i id="prog"></i></div></div>

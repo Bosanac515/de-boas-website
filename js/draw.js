@@ -3,13 +3,15 @@ import { THREE, scene, toon } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const P = {}, white = new THREE.Color(1, 1, 1); export const pool = new THREE.Group(); scene.add(pool);
 const mats = {}; const mat = k => mats[k] ||= k === 'glow' ? new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }) : k === 'vc' ? toon({ color: '#ffffff', vertexColors: true, side: THREE.DoubleSide }, { mode: 'pr', rim: .5, cut: 'near' }) : toon({ color: '#ffffff' }, { mode: 'pr', rim: .6, cut: 'near' });
-function mesh(p, cap) { const m = new THREE.InstancedMesh(p.g, mat(p.k), cap); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; if (p.m) { m.instanceMatrix.array.set(p.m.instanceMatrix.array); m.instanceColor.array.set(p.m.instanceColor.array); pool.remove(p.m); p.m.dispose(); } p.m = m; p.cap = cap; pool.add(m); }
+function mesh(p, cap) { const m = new THREE.InstancedMesh(p.g, mat(p.k), cap); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; for (const [a, k] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.updateRanges = [{ start: 0, count: 0 }]; a.clearUpdateRanges = () => { }; a.k_ = k; } if (p.m) { m.instanceMatrix.array.set(p.m.instanceMatrix.array); m.instanceColor.array.set(p.m.instanceColor.array); pool.remove(p.m); p.m.dispose(); } p.m = m; p.cap = cap; pool.add(m); }
 /** kind: '' lit, 'vc' lit with its own painted colours, 'glow' self-lit */
 export function shape(n, g, kind = '', cap = 32) { P[n] = { g, k: kind, n: 0 }; mesh(P[n], cap); }
 export function put(n, m, c) { const p = P[n]; if (!p) return; if (p.n >= p.cap) mesh(p, p.cap * 2); p.m.instanceMatrix.array.set(m.elements, p.n * 16); (c || white).toArray(p.m.instanceColor.array, p.n * 3); p.n++; }
 export const begin = () => { for (const k in P) P[k].n = 0; };
-export function end() { for (const k in P) { const p = P[k], m = p.m; m.count = p.n; m.visible = p.n > 0; if (p.n) { m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, p.n * 16); m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, p.n * 3); } } }
-export const geoOf = n => P[n];
+export function end() { for (const k in P) { const p = P[k], m = p.m; m.count = p.n; m.visible = p.n > 0; if (p.n) { m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; m.instanceMatrix.updateRanges[0].count = p.n * 16; m.instanceColor.updateRanges[0].count = p.n * 3; } } }
+export const geoOf = n => P[n], names = () => Object.keys(P);
+/* ---------- what the camera can see ---------- */
+const fr = new THREE.Frustum(), fm = new THREE.Matrix4(), fs = new THREE.Sphere(); export const lookFrom = c => fr.setFromProjectionMatrix(fm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); export const seen = (x, y, z, r) => { fs.center.set(x, y, z); fs.radius = r; return fr.intersectsSphere(fs); };
 /* ---------- making shapes ---------- */
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 /** fuse simple solids into one: [geometry, colour, [x,y,z], [rx,ry,rz], scale] */

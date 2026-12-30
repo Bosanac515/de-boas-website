@@ -1,7 +1,7 @@
 // One collision world for everybody: you, the guests and the camera all ask the same questions here.
 import { LK, inPoly } from './site.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), S = 2, key = (i, k) => (i + 200) * 1000 + k + 200; export const ROOF = 5.26, TOP = 8.16;
-let meta, grid = new Map(), plats = [];
+let meta, grid = new Map(), plats = []; /** slopes you can walk or drive up: [x0,x1,z0,z1,low,high,'x' or 'z'] (low is at the smaller coordinate unless high comes first) */ export const RAMPS = [];
 const NONE = { b: [], c: [] }, cell = (x, z) => grid.get(key(Math.floor(x / S), Math.floor(z / S))) || NONE;
 function put(o, x0, x1, z0, z1, k) { for (let i = Math.floor((x0 - .7) / S); i <= Math.floor((x1 + .7) / S); i++) for (let j = Math.floor((z0 - .7) / S); j <= Math.floor((z1 + .7) / S); j++) { const q = key(i, j); let c = grid.get(q); if (!c) grid.set(q, c = { b: [], c: [] }); c[k].push(o); } }
 /** boxes: [x0,x1,z0,z1,y0,y1]; circles: [x,z,r,y0,y1]; plates you can stand on: [x0,x1,z0,z1,y] */
@@ -11,10 +11,12 @@ export function stairY(x, z) { // height on the guest stair at a point, or null
 export const setMeta = m => { meta = m; };
 const topY = (x, z) => x < -1.8 ? 7.77 + .42 * clamp(Math.min(x + 19, -1.8 - x, z - .9, 13.3 - z) / 3.97, 0, 1) : 7.95;
 /** the highest thing under (x,z) that is no more than a step above y */
+const top_ = (h, q, s) => q <= s && q > h ? q : h;
 export function floorAt(x, z, y) {
-  let h = -9; const s = y + .42, m = meta, t = q => { if (q <= s && q > h) h = q; }; t(inPoly(x, z, LK) ? -3 : 0); const st = stairY(x, z), hole = x < m.stair.x1 && x > m.W0 && z > m.stair.z0 - .05 && z < m.stair.z1 + .3; if (st !== null) t(st);
-  if (x > m.W0 && x < m.W1 && z > m.N1 && z < m.F0 && !hole || x >= m.W1 && x < m.E2 && z > 3 && z < m.F0) t(m.H2 + .02); if (x > m.W1 - .1 && x < 15.97 && z > -13.05 && z <= -4.9 || x > m.W1 && x < 18.74 && z > -5.74 && z < 13.04 && !(x < m.E2 && z > 2.2)) t(ROOF); if (x > -19 && x < 5 && z > .9 && z < 13.3 && (x < -1.8 || z > 2.3)) t(topY(x, z));
-  for (const p of plats) if (x > p[0] && x < p[1] && z > p[2] && z < p[3]) t(p[4]); const c = cell(x, z); for (const b of c.b) if (x > b[0] - .14 && x < b[1] + .14 && z > b[2] - .14 && z < b[3] + .14) t(b[5]); for (const o of c.c) if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + .06) ** 2) t(o[4]); return h;
+  const s = y + .42, m = meta; let h = top_(-9, inPoly(x, z, LK) ? -3 : 0, s);
+  if (x > m.W0 - 3 && x < m.E0 + 8 && z > -20 && z < m.F0 + 4) { const st = stairY(x, z), hole = x < m.stair.x1 && x > m.W0 && z > m.stair.z0 - .05 && z < m.stair.z1 + .3; if (st !== null) h = top_(h, st, s); if (x > m.W0 && x < m.W1 && z > m.N1 && z < m.F0 && !hole || x >= m.W1 && x < m.E2 && z > 3 && z < m.F0) h = top_(h, m.H2 + .02, s); if (x > m.W1 - .1 && x < 15.97 && z > -13.05 && z <= -4.9 || x > m.W1 && x < 18.74 && z > -5.74 && z < 13.04 && !(x < m.E2 && z > 2.2)) h = top_(h, ROOF, s); if (x > -19 && x < 5 && z > .9 && z < 13.3 && (x < -1.8 || z > 2.3)) h = top_(h, topY(x, z), s); }
+  for (let i = 0; i < plats.length; i++) { const p = plats[i]; if (x > p[0] && x < p[1] && z > p[2] && z < p[3]) h = top_(h, p[4], s); } for (let i = 0; i < RAMPS.length; i++) { const p = RAMPS[i]; if (x > p[0] && x < p[1] && z > p[2] && z < p[3]) h = top_(h, p[4] + (p[5] - p[4]) * (p[6] === 'x' ? (x - p[0]) / (p[1] - p[0]) : (z - p[2]) / (p[3] - p[2])), s); }
+  const c = cell(x, z), B = c.b, C = c.c; for (let i = 0; i < B.length; i++) { const b = B[i]; if (x > b[0] - .14 && x < b[1] + .14 && z > b[2] - .14 && z < b[3] + .14) h = top_(h, b[5], s); } for (let i = 0; i < C.length; i++) { const o = C[i]; if ((x - o[0]) ** 2 + (z - o[1]) ** 2 < (o[2] + .06) ** 2) h = top_(h, o[4], s); } return h;
 }
 export const footprint = (x, z) => x > meta.W0 && x < meta.E0 && z > meta.N1 && z < meta.F0;
 /** slide a round body out of anything solid; returns the last box it leaned on */

@@ -74,7 +74,6 @@ main,main>*{pointer-events:none}main{position:relative}main button,main a,.panel
 .arrows{display:flex;gap:16px;margin:10px 6px}.arrows button{width:48px;height:48px;border:0;background:var(--sun);font-size:22px;box-shadow:var(--px)}
 .gold{background:var(--sun)}#site{background:var(--sky);color:#0c1140}#site .small{color:#0c1140}
 .codes{display:grid;grid-template-columns:1fr 1fr;gap:40px clamp(24px,6vw,96px);margin-top:48px}.codes h3{font-size:27px;margin-bottom:8px}.codes ul{list-style:none}.codes li{padding:11px 0;border-top:3px solid var(--ink);line-height:1.4}.codes i{font-style:normal;font-weight:800;font-size:14.5px;white-space:nowrap;margin-left:4px}
-#team{background:var(--red);color:#fff}#team .btn{background:var(--paper);color:var(--ink);box-shadow:var(--px),inset 0 -5px 0 #ecd08e}#team .two{align-items:start}#team .acts{margin-top:20px}
 footer{display:flex;align-items:center;gap:28px;padding-block:40px}footer p{max-width:46em;font-size:15.5px}
 
 /* game overlay */

@@ -1,5 +1,5 @@
 // Loads the restaurant (modelled from the Revit plans), gives it its colours and assembles it.
-import { THREE, A, bin, Q, U, tex, lit, toon, scene, T, GLSL } from './world.js';
+import { THREE, A, bin, Q, U, tex, lit, toon, selfLit, scene, T, GLSL } from './world.js';
 import { TX } from './pix.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.js';
 
@@ -17,7 +17,7 @@ export const GLASS = (() => { const m = toon({ color: '#a8ecff', transparent: tr
 export function material(name, { mode, lm, lift, wind = 0, key = '', inn }) {
   if (name === 'glass' || name === 'clear') return GLASS;
   const k = [name, mode, key, lift === LIFT.L1 ? 1 : lift === LIFT.C1 ? 2 : lift === LIFT.L2 ? 3 : lift === LIFT.R1 ? 4 : lift === LIFT.R2 ? 5 : 0].join(); if (cache[k]) return cache[k]; let m;
-  if (name === 'glow' || name === 'sign' || name === 'head' || name === 'tail') { m = new THREE.MeshBasicMaterial(); m.color = FIN[name] ||= new THREE.Color(); }
+  if (name === 'glow' || name === 'sign' || name === 'head' || name === 'tail') { m = selfLit(new THREE.MeshBasicMaterial()); m.color = FIN[name] ||= new THREE.Color(); }
   else if (name === 'coal') m = new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uFire: U.uFire }, vertexShader: `varying vec3 p; void main(){vec4 q=vec4(position,1.);
       #ifdef USE_INSTANCING
       q=instanceMatrix*q;

@@ -1,8 +1,8 @@
 // Everything that moves is drawn from one shared box of shapes: put(shape, matrix, colour). One draw call per shape, however many there are.
-import { THREE, scene, toon } from './world.js';
+import { THREE, scene, toon, selfLit } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const P = {}, white = new THREE.Color(1, 1, 1); export const pool = new THREE.Group(); scene.add(pool);
-const mats = {}; const mat = k => mats[k] ||= k === 'glow' ? new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }) : k === 'vc' ? toon({ color: '#ffffff', vertexColors: true, side: THREE.DoubleSide }, { mode: 'pr', rim: .5, cut: 'near' }) : toon({ color: '#ffffff' }, { mode: 'pr', rim: .6, cut: 'near' });
+const mats = {}; const mat = k => mats[k] ||= k === 'glow' ? selfLit(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 1) : k === 'vc' ? toon({ color: '#ffffff', vertexColors: true, side: THREE.DoubleSide }, { mode: 'pr', rim: .5, cut: 'near', snow: 0 }) : toon({ color: '#ffffff' }, { mode: 'pr', rim: .6, cut: 'near', snow: 0 });
 function mesh(p, cap) { const m = new THREE.InstancedMesh(p.g, mat(p.k), cap); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; for (const [a, k] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.updateRanges = [{ start: 0, count: 0 }]; a.clearUpdateRanges = () => { }; a.k_ = k; } if (p.m) { m.instanceMatrix.array.set(p.m.instanceMatrix.array); m.instanceColor.array.set(p.m.instanceColor.array); pool.remove(p.m); p.m.dispose(); } p.m = m; p.cap = cap; pool.add(m); }
 /** kind: '' lit, 'vc' lit with its own painted colours, 'glow' self-lit */
 export function shape(n, g, kind = '', cap = 32) { P[n] = { g, k: kind, n: 0 }; mesh(P[n], cap); }

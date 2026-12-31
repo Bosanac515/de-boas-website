@@ -1,0 +1,17 @@
+{
+  // The De Boas leaderboard and weather server. Free plan. See README.md
+  "name": "deboas-server",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "SITE": "https://deboas.bosatek.com" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "deboas-scores", "database_id": "536fed4c-2851-490b-98da-dd249599943b" }
+  ],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "4811", "simple": { "limit": 60, "period": 60 } },
+    { "name": "POSTS", "namespace_id": "4812", "simple": { "limit": 20, "period": 60 } }
+  ]
+  // Secrets, set once and never written down here: KEY (signs runs) and SALT (hides who played)
+}

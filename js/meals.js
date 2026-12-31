@@ -1,6 +1,7 @@
 // What's on everybody's plate. Food goes down a bite at a time, then another course turns up.
 import { THREE } from './world.js';
 import { shape, put, fuse, Sph, Cyl, Box, Cone, Tor, Lathe } from './draw.js';
+import { CUTS, drawSlices } from './cuts.js';
 const P2 = Math.PI, ring = (n, f) => Array.from({ length: n }, (_, i) => f(i, i / n * P2 * 2)), F = (n, l) => shape(n, fuse(l), 'vc', 24);
 F('M_steak', [...[0, 1, 2, 3].map(i => [Box(.055, .035, .11), i % 2 ? '#b8432f' : '#d2563c', [-.07 + i * .045, .03 + i * .006, .02], [0, .25, .5]]), ...[0, 1, 2, 3].map(i => [Box(.055, .037, .022), '#ffe2ad', [-.07 + i * .045 + .012, .032 + i * .006, .078], [0, .25, .5]]), [Sph(.04, 7, 5), '#7fd13a', [.07, .03, -.06], [0, 0, 0], [1, .7, 1]], [Sph(.05, 7, 5), '#3f9f3a', [-.06, .02, -.07], [0, 0, 0], [1.2, .5, 1]]]);
 F('M_rice', [[Sph(.07, 9, 6), '#fffaf0', [-.045, .015, .02], [0, 0, 0], [1, .8, 1]], [Sph(.065, 9, 6), '#3a1f2a', [.055, .008, .025], [0, 0, 0], [1, .6, 1]], [Sph(.05, 8, 5), '#ffc65a', [0, .01, -.07], [0, 0, 0], [1.3, .55, .9]], ...ring(5, (i, a) => [Sph(.013, 5, 4), '#5a2f3a', [.055 + Math.cos(a) * .03, .045, .025 + Math.sin(a) * .03]])]);
@@ -27,12 +28,14 @@ export const MEALS = [['M_steak', 'fork', '#c44a2c', 'picanha'], ['M_rice', 'for
 const LIKE = { picanha: 0, 'skirt steak': 0, alcatra: 0, fraldinha: 0, 'garlic beef': 0, 'rice and beans': 1, 'black beans': 1, feijoada: 1, farofa: 1, 'collard greens': 2, 'heart of palm salad': 2, ribs: 3, chicken: 4, 'chicken hearts': 11, 'fried cassava': 5, sausage: 6, moqueca: 7, 'garlic shrimp': 7, 'grilled cheese': 9, coxinha: 9, 'corn cake': 10, açaí: 12, 'lamb chops': 13, 'pão de queijo': 14, pudim: 15, 'coconut custard': 15, pudding: 15, 'passion fruit mousse': 15, brigadeiro: 15, 'grilled pineapple': 17 };
 const DR = ['D_caip', 'D_juice', 'D_passion', 'D_guar', 'D_coffee']; let spots; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), W = new THREE.Color('#ffffff');
 /** where this seat's plate is: [x, y, z] */
-export function plateAt(meta, st) { if (st.pl) return st.pl; spots ||= meta.inst.filter(i => i[0] === 'setting'); const fx = -Math.sin(st[3]), fz = -Math.cos(st[3]); let b = null, bd = .8; for (const i of spots) { if ((i[3] > 3) !== (st[4] === 2)) continue; const d = Math.hypot(i[2] - st[1], i[4] - st[2]); if (d < bd) { bd = d; b = i; } } return st.pl = b ? [b[2], b[3] + .022, b[4]] : [st[1] + fx * .52, (st[4] === 2 ? meta.H2 : 0) + (st[5] === 'stool' ? 1.13 : .78), st[2] + fz * .52]; }
-export function firstMeal(p) { const k = LIKE[p.who?.dish]; p.meal = k !== undefined && Math.random() < .6 ? k : Math.random() * MEALS.length | 0; p.left = 7; p.drink = p.who?.age === 'k' ? 1 + (Math.random() * 3 | 0) : Math.random() * DR.length | 0; p.sips = 0; }
+export function plateAt(meta, st) { if (st.pl) return st.pl; spots ||= meta.inst.filter(i => i[0] === 'setting'); const fx = -Math.sin(st[3]), fz = -Math.cos(st[3]); let b = null, bd = .8; for (const i of spots) { if ((i[3] > 3) !== (st[4] === 2)) continue; const d = Math.hypot(i[2] - st[1], i[4] - st[2]); if (d < bd) { bd = d; b = i; } } st.bare = !b; return st.pl = b ? [b[2], b[3] + .022, b[4]] : [st[1] + fx * .52, (st[4] === 2 ? meta.H2 : 0) + (st[5] === 'stool' ? 1.13 : .78), st[2] + fz * .52]; }
+export function firstMeal(p) { const k = LIKE[p.who?.dish]; p.meal = k !== undefined && Math.random() < .6 ? k : Math.random() * MEALS.length | 0; p.left = 7; p.sl = p.meal === 0 ? mixed() : null; p.drink = p.who?.age === 'k' ? 1 + (Math.random() * 3 | 0) : Math.random() * DR.length | 0; p.sips = 0; }
+/** a plate somebody has been building up all evening */
+const mixed = () => { const a = Math.random() * CUTS.length | 0, b = Math.random() * CUTS.length | 0; return [a, a, a, b, b, a, b]; };
 export function drawMeal(p, meta) {
-  const st = p.seatAt, a = plateAt(meta, st), y = a[1]; if (p.meal === undefined) firstMeal(p); p.drink ??= (p.t0 | 0) % DR.length; const fx = -Math.sin(st[3]), fz = -Math.cos(st[3]); if (p.left > 0) { const k = p.meal === 99 ? 1.25 : .62 + .38 * p.left / 7; M.compose(v.set(a[0], y, a[2]), q.setFromEuler(e.set(0, st[3] + Math.PI + (p.t0 % 1) * .8, 0)), s.set(k * 1.18, 1.18 * (.55 + .45 * p.left / 7), k * 1.18)); put(p.meal === 99 ? 'M_cake' : MEALS[p.meal][0], M, W); }
+  const st = p.seatAt, a = plateAt(meta, st), y = a[1]; if (p.meal === undefined) firstMeal(p); p.drink ??= (p.t0 | 0) % DR.length; const fx = -Math.sin(st[3]), fz = -Math.cos(st[3]); if (p.left > 0 && p.meal === 0 && p.sl?.length) { if (p.sl.length > p.left) p.sl.length = Math.max(0, p.left); drawSlices(p.sl, a, st[3] + Math.PI); } else if (p.left > 0) { const k = p.meal === 99 ? 1.25 : .62 + .38 * p.left / 7; M.compose(v.set(a[0], y, a[2]), q.setFromEuler(e.set(0, st[3] + Math.PI + (p.t0 % 1) * .8, 0)), s.set(k * 1.18, 1.18 * (.55 + .45 * p.left / 7), k * 1.18)); put(p.meal === 99 ? 'M_cake' : MEALS[p.meal][0], M, W); }
   if (!p.sipping) { M.compose(v.set(a[0] + fx * .10 - fz * .20, y - .02, a[2] + fz * .10 + fx * .20), q.identity(), s.setScalar(1.15)); put(DR[p.drink], M, W); }
 }
-export const drinkOf = p => DR[p.drink ?? 0];
+export const drinkOf = p => p.glass || DR[p.drink ?? 0];
 /** after each mouthful */
-export function bite(p) { if (p.meal === undefined) return; p.left--; if (p.left <= -2) { firstMeal(p); } }
+export function bite(p) { if (p.meal === undefined) return; p.left--; p.ate = (p.ate || 0) + 1; if (p.meal === 0 && p.sl?.length) p.sl.pop(); if (p.left <= -2) { firstMeal(p); } }

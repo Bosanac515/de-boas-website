@@ -3,9 +3,9 @@ import { THREE } from './world.js';
 import { toggle, mix } from './audio.js';
 import { finish } from './build.js';
 import { setLayout, seatsIn } from './events.js';
-import { crowd, summon } from './people.js';
+import { crowd } from './people.js';
+import { summon } from './service.js';
 import { G } from './play.js';
-import { serveMe } from './play.js';
 import { HUD, initHud, ready, enter, leave } from './hud.js';
 import { initShow, show, leaveShow } from './show.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -43,7 +43,7 @@ export function initUI(a, x) {
   // pointer: look around, or nudge the tour camera
   let d = null, kt = 0; const cv = $('#gl'); addEventListener('pointermove', e => { app.look = [(e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2]; if (!d || d.id !== e.pointerId || app.mode !== 'seat') return; const k = e.pointerType === 'touch' ? .0075 : .0052, T = X.SEAT; T.yaw = Math.max(T.y0 - 1.9, Math.min(T.y0 + 1.9, T.yaw - (e.clientX - d.x) * k)); T.pitch = Math.max(-1.1, Math.min(1.1, T.pitch + (e.clientY - d.y) * k)); d.x = e.clientX; d.y = e.clientY; }, { passive: true }); cv.addEventListener('pointerdown', e => { if (app.mode === 'seat') { d = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); } }); for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => d = null);
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (app.mode === 'film') UI.filmEnd(); else if (app.mode === 'seat') { X.setMode('tour'); onScroll(); } });
-  UI.serve = m => { $('#served').textContent = `${m}, carved at your table.`; if (app.mode === 'play' && G.st === 'sit') { UI.say(`${m}, carved at your table.`); serveMe(0); } };
+  UI.serve = m => { $('#served').textContent = `${m}, carved at your table.`; if (app.mode === 'play' && G.st === 'sit') UI.say(`${m}. Say when.`); };
   // finishes
   $$('.sw').forEach(g => g.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const w of $$(`.sw[data-k=${g.dataset.k}]`)) { $$('button', w).forEach(q => q.setAttribute('aria-pressed', q.dataset.v === b.dataset.v)); $('.fn', w.parentNode).textContent = b.title; } if (app.ready) finish(g.dataset.k, b.dataset.v); const want = /seat|wood/.test(g.dataset.k) ? 'inside' : 'outside'; if (cur === 'inside' || cur === 'outside') look(want); }); const look = v => { cur = v; app.section = { ...VIEWS[v] }; $$('[data-look]').forEach(q => q.setAttribute('aria-pressed', q.dataset.look === v)); $('#finishes').dataset.view = v; }; $$('[data-look]').forEach(b => b.onclick = () => look(b.dataset.look));
   $$('[data-layout]').forEach(b => b.onclick = () => { want = b.dataset.layout; if (app.ready) layout(want); }); $('#ewalk').onclick = () => enter('bar');

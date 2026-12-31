@@ -10,7 +10,6 @@ import { FUN, firework } from './fun.js';
 import { ROOF } from './solid.js';
 import { Mini, seqer, masher, card } from './mini.js';
 import { sfx, battle } from './audio.js';
-import { serveMe } from './play.js';
 const C = h => new THREE.Color(h), v = new THREE.Vector3(), R = Math.random, d2 = (a, x, z) => Math.hypot(a.x - x, a.z - z), GOLD = C('#ffd23c').multiplyScalar(1.5);
 shape('feather', fuse([[Sph(1, 8, 6), '#ffd23c', [0, .1, 0], [0, 0, 0], [.13, .36, .03]], [Cyl(.012, .016, .85, 5), '#fff6c8', [0, -.05, 0]], [Sph(1, 6, 5), '#fff0a0', [.03, .22, .01], [0, 0, .2], [.06, .18, .03]]]), 'vc', 8); shape('bigring', Tor(1.7, .14, 8, 26), 'glow', 8); shape('gem', fuse([[Tor(.10, .022, 6, 18), '#ffd23c'], [new THREE.OctahedronGeometry(.055), '#9ff4ff', [0, .135, 0]]]), 'vc', 2); shape('stick1', fuse([[Cyl(.018, .024, .62, 7), '#e8b06a'], [Sph(.032, 7, 6), '#e8b06a', [0, .32, 0], [0, 0, 0], [1, 1.5, 1]]]), 'vc', 2); shape('beam', Cyl(.10, .34, 14, 10, true).translate(0, 7, 0), 'glow', 2);
 const FEATHERS = [[-10, 19, 6], [82, 23.5, 58], [-64, 13, 44], [-7.5, 9, -53], [24, 9.5, -104]], RINGS = [[-20, -42], [-34, -48], [-46, -60], [-28, -68], [-4, -62], [8, -50]];

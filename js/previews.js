@@ -1,0 +1,34 @@
+// Little pictures made from the real thing: every dish and drink for the menu, and you doing each emote for the wheel.
+import { THREE, renderer, scene, U, T, sun } from './world.js';
+import { geoOf, begin, end, put, pool } from './draw.js';
+import { Puppet } from './puppet.js';
+import { EMO } from './emotes.js';
+import { CLK } from './people.js';
+import { me } from './play.js';
+const M = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), e = new THREE.Euler();
+/* ---------- food ---------- */
+const pics = {}; let kit = null, line = Promise.resolve();
+const bench = () => kit ||= (() => { const sc = new THREE.Scene(), n = 80, l = new THREE.DirectionalLight(0xffffff, 3); l.position.set(1, 2.4, 2); sc.add(l, new THREE.AmbientLight(0xffffff, 1.55)); return { sc, n, rt: new THREE.WebGLRenderTarget(n, n, { samples: 4 }), cam: new THREE.PerspectiveCamera(24, 1, .1, 20), mt: new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide }) }; })();
+/** a picture of some shapes together: parts is [[name, [x, y, z], [rx, ry, rz], size]], look down by tilt */
+export function photo(key, parts, tilt = .5) {
+  if (pics[key]) return pics[key]; const c = pics[key] = document.createElement('canvas'); c.width = c.height = 80; c.className = 'pic';
+  line = line.then(async () => { const { sc, n, rt, cam, mt } = bench(), g = new THREE.Group(), box = new THREE.Box3(), o = new THREE.Vector3(); for (const [k, p, r = [0, 0, 0], z = 1] of parts) { const G = geoOf(k); if (!G) continue; const m = new THREE.Mesh(G.g, mt); m.position.set(...p); m.rotation.set(...r); m.scale.setScalar(z); g.add(m); } g.updateMatrixWorld(true); box.setFromObject(g, true); box.getCenter(o); const rad = box.getSize(v).length() / 2; cam.position.set(o.x, o.y + Math.sin(tilt) * rad * 3.7, o.z + Math.cos(tilt) * rad * 3.7); cam.far = rad * 12; cam.near = rad; cam.updateProjectionMatrix(); cam.lookAt(o); sc.add(g);
+    const r = renderer, col = new THREE.Color(), a = r.getClearAlpha(), buf = new Uint8Array(n * n * 4); r.getClearColor(col); r.setClearColor(0, 0); r.setRenderTarget(rt); r.clear(); r.render(sc, cam); const got = r.readRenderTargetPixelsAsync(rt, 0, 0, n, n, buf); r.setRenderTarget(null); r.setClearColor(col, a); sc.remove(g); await got; const x = c.getContext('2d'), im = x.createImageData(n, n); develop(buf, im.data, n, n); x.putImageData(im, 0, 0); }).catch(() => { }); return c;
+}
+const GAMMA = Uint8Array.from({ length: 256 }, (_, i) => 255 * Math.pow(i / 255, 1 / 2.2));
+function develop(a, b, w, h) { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const p = ((h - 1 - y) * w + i) * 4, d = (y * w + i) * 4; for (let j = 0; j < 3; j++) b[d + j] = GAMMA[a[p + j]]; b[d + 3] = a[p + 3]; } }
+/** the same picture can only be in one place on a page, so hand out copies */
+export function copy(c) { const k = document.createElement('canvas'); k.width = k.height = 80; k.className = 'pic'; line = line.then(() => { k.getContext('2d').drawImage(c, 0, 0); }); return k; }
+/* ---------- you, doing each emote ---------- */
+export const FR = 14, CW = 84, CH = 92; const rows = 4, cols = Math.ceil(EMO.length / rows); let sheet = null, dirty = 1, busy = 0;
+export const stale = () => { dirty = 1; };
+/** one long picture: a row for each emote, a column for each moment. Resolves to its address */
+export async function strips() {
+  if (sheet && !dirty) return sheet; if (busy) return sheet; busy = 1; dirty = 0; const W = FR * CW, H = EMO.length * CH, r = renderer, P = .019, X0 = 0, Y0 = 4000, keep = { b: CLK.b, sky: U.uSky.value.clone(), gr: U.uGround.value.clone(), sc: U.uSunC.value.clone(), c: sun.color.clone(), i: sun.intensity, t: U.uTime.value, cut: U.uCut.value.w };
+  try {
+    begin(); EMO.forEach((E, row) => { const h = new Puppet(me.look), dur = E.d || 2.4, T0 = E.d ? 0 : .9, sub = 6; h.yaw = E.n === 'Nap' ? 1.35 : .35; h.size = E.n === 'Nap' ? 1 : 1.1; h.dk = row === 1 ? 0 : 1; CLK.b = 0; h._e = 0; h.blink = 99; const at = i => h.pos.set(X0 + (i + .5) * CW * P, Y0 - (row + 1) * CH * P + .16, 0); at(0); const pose = t => { const u = E.d ? Math.min(.999, t / E.d) : 0; h.flip = h.lift = h.spin = 0; h.held = null; h.face = 'smile'; const g = h.rest(); h._e = 1; E.f(g, t, u, h); }; pose(T0); h.snapTo(); for (let i = 0; i < FR; i++) { for (let k = 0; k < sub; k++) { const t = T0 + (i + k / sub) * dur / FR; CLK.b = t * 1.6667; pose(t); h.update(dur / FR / sub, t); } at(i); if (E.n === 'Nap') { h.pos.x -= .05; h.pos.y += .18; } else if (E.n === 'Sit down') h.pos.y += .12; h.pos.y += h.lift || 0; h.draw(0); const u = i / FR; if (E.n === 'Heart' && u > .42) for (const k of [-1, 0, 1]) { M.makeScale(.09, .09, .09).setPosition(h.pos.x + k * .20 + .1, h.pos.y + .75 + (u - .42) * .9 + Math.abs(k) * -.08, .7); put('heart', M, HEART); } if (E.n === 'Cry') for (const k of [-1, 1]) { const f = (u * 3 + (k + 1) * .25) % 1; M.makeScale(.045, .06, .045).setPosition(h.pos.x + k * (.20 + f * .22) + .08, h.pos.y + 1.10 - f * f * .55, .55); put('ball', M, TEAR); } if (E.n === 'Nap') { const f = u; M.makeScale(.07 + f * .05, .07 + f * .05, .07).setPosition(h.pos.x + .42 + f * .1, h.pos.y + .75 + f * .35, .4); put('zed', M); } } }); end();
+    CLK.b = keep.b; U.uSky.value.setRGB(.62, .68, .82); U.uGround.value.setRGB(.40, .42, .50); U.uSunC.value.setRGB(2.3, 2.1, 1.7); sun.color.setRGB(1, .93, .76); sun.intensity = 2.2; U.uCut.value.w = 0; const cam = new THREE.OrthographicCamera(X0, X0 + W * P, Y0, Y0 - H * P, .1, 20); cam.position.z = 9; cam.updateMatrixWorld(); const was = scene.children.map(c => c.visible); for (const c of scene.children) if (c !== pool && !c.isLight) c.visible = false; pool.visible = true; const fog = scene.fog; const buf = new Uint8Array(W * H * 4), rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }), col = new THREE.Color(), a = r.getClearAlpha(), shadow = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; r.getClearColor(col); r.setClearColor(0, 0); fog.near = 1e5; fog.far = 2e5; r.setRenderTarget(rt); r.clear(); r.render(scene, cam); const got = r.readRenderTargetPixelsAsync(rt, 0, 0, W, H, buf); r.setRenderTarget(null); r.setClearColor(col, a); r.shadowMap.needsUpdate = shadow; scene.children.forEach((c, i) => { c.visible = was[i]; });
+    U.uSky.value.copy(keep.sky); U.uGround.value.copy(keep.gr); U.uSunC.value.copy(keep.sc); sun.color.copy(keep.c); sun.intensity = keep.i; U.uCut.value.w = keep.cut; await got; rt.dispose(); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H); develop(buf, im.data, W, H); x.putImageData(im, 0, 0); const b = await new Promise(f => c.toBlob(f)); if (sheet) URL.revokeObjectURL(sheet); sheet = URL.createObjectURL(b);
+  } finally { CLK.b = keep.b; busy = 0; } return sheet;
+}
+const HEART = new THREE.Color('#ff5a8a').multiplyScalar(1.3), TEAR = new THREE.Color('#7fdcff');

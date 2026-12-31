@@ -8,7 +8,7 @@ import { later } from './people.js';
 import { sfx } from './audio.js';
 import { load, like } from './store.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), KEY = 'deboas-me';
-export const P = { xp: 0, lv: 1, coins: 0, at: { legs: 0, spring: 0, charm: 0, hands: 0 }, jobs: {}, st: {}, ch: 0, stars: 0, places: [], beasts: [], beans: [], chests: [], fish: {}, rides: [], golf: {}, race: {}, bag: {}, own: [], trail: '', paint: 0, cape: 0, foods: [], all: 0, tut: 0, dog: 0, fest: 0 };
+export const P = { xp: 0, lv: 1, coins: 0, at: { legs: 0, spring: 0, charm: 0, hands: 0 }, jobs: {}, st: {}, ch: 0, stars: 0, places: [], beasts: [], beans: [], chests: [], fish: {}, rides: [], golf: {}, race: {}, bag: {}, own: [], trail: '', paint: 0, cape: 0, foods: [], cuts: [], dishes: [], drinks: [], all: 0, tut: 0, dog: 0, fest: 0 };
 Object.assign(P, like(P, load(KEY, {}))); P.lv = clamp(P.lv | 0, 1, 20);
 let dirty = 0; export const save = () => { dirty ||= .001; }, flush = () => { dirty = 0; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch { } };
 export const wipe = () => { try { Storage.prototype.setItem = () => { }; /* nothing gets to save itself on the way out */ for (const k of Object.keys(localStorage)) if (k.startsWith('deboas-') && k !== 'deboas-opt') localStorage.removeItem(k); } catch { } dirty = 0; location.reload(); };
